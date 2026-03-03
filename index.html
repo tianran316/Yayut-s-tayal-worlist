@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>泰雅語(賽考利克)衝刺班單字工具</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f7f6; display: flex; flex-direction: column; align-items: center; padding: 20px; color: #333; }
+        .container { background: white; padding: 30px; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); width: 100%; max-width: 600px; text-align: center; }
+        h1 { color: #c0392b; margin-bottom: 10px; }
+        .mode-selector { margin-bottom: 20px; display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+        button { padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer; transition: 0.3s; font-size: 16px; }
+        .btn-mode { background: #3498db; color: white; }
+        .btn-mode:hover { background: #2980b9; }
+        .btn-mode.active { background: #2c3e50; font-weight: bold; }
+        .card { border: 2px solid #eee; border-radius: 10px; padding: 40px 20px; margin: 20px 0; min-height: 100px; display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: bold; color: #2c3e50; }
+        .options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .option-btn { background: #ecf0f1; border: 1px solid #bdc3c7; color: #34495e; padding: 15px; border-radius: 8px; font-size: 18px; }
+        .option-btn:hover { background: #d5dbdb; }
+        .answer-area { margin-top: 20px; display: none; }
+        .answer-text { font-size: 24px; color: #27ae60; margin-bottom: 15px; }
+        .status { margin-top: 20px; font-size: 14px; color: #7f8c8d; }
+        .feedback { font-weight: bold; margin: 10px 0; height: 24px; }
+    </style>
+</head>
+<body>
+
+    <h1>泰雅語單詞衝刺站</h1>
+    <div class="status">目前題庫數量：<span id="word-count">0</span> 詞</div>
+
+    <div class="container">
+        <div class="mode-selector">
+            <button class="btn-mode active" onclick="setMode('quiz')">4選1測驗</button>
+            <button class="btn-mode" onclick="setMode('cn2at')">中 ➔ 族 (翻卡)</button>
+            <button class="btn-mode" onclick="setMode('at2cn')">族 ➔ 中 (翻卡)</button>
+        </div>
+
+        <div id="question-card" class="card">載入中...</div>
+        
+        <div id="quiz-options" class="options"></div>
+
+        <div id="flashcard-area" class="answer-area">
+            <div id="correct-answer" class="answer-text"></div>
+            <button class="btn-mode" style="background:#27ae60" onclick="nextQuestion()">下一個單字</button>
+        </div>
+
+        <button id="reveal-btn" class="btn-mode" style="display:none; width:100%; margin-top:10px; background:#e67e22" onclick="revealAnswer()">顯示答案</button>
+
+        <div id="feedback" class="feedback"></div>
+    </div>
+
+    <script>
+        // 將文字資料轉換為物件陣列
+        const rawData = `
+二十:mpusal,三十:mtzyul,四十:mpatul,五十:mzimal,六十:mtzyu' pgan,百:kbhul,一次:minqutux,一串:qutux qnapan,種類:llamu',一雙:rrusa',一半:smka',他們:lha',你們的:mamu,我們的:myan,他們的:nha',這裡:sqani,那裡:thasa,(像)這樣:miyan qani,如何:son nanu,何時(未發生):knwan,哪一個:qenu',堂、表兄弟姐妹；同儕:rawin,親戚:lpyung,弟媳:swagi',嫂嫂:irah,孫子/孫女:kinbahan,夫妻:qutux tnuxan,醫生:sinsiy pbetaq',敵人:paris,平埔族:Kbzyan,青年:mrkyas,小姐:mkrakis,大腿:gaya',指甲:kamit,額頭:lihuy,小腿肚:mryuw,肩膀:qhzyang,下巴:qabay,背部:turu',皮:kyahil,胸腔:skutaw,男性生殖器:bgax,肺:bhluk,心臟:yaba' yuhum,手肘:heku',口水:tuyoq,膝蓋:tari,傷口:qilis,胃:hbun,肝臟:szik,痰:hehuy,甲狀腺腫:thruwan,肋骨:qaraw,膽囊:yuhum,拇指:k'aba' tluling,喉嚨:qolu',舌頭:hmali',腰部:h_winuk,手指:tluling,門牙:tatu',汗水:yabux,脖子:gryung,鼻涕:ngihi',關節:mumu',臀部:tukah,腳掌:rapal,後頸:qlwit,腋窩:liliq,腎臟:tumaw,嘴唇:trahum,毛:bukil,尾巴:ngungu',鳥:qbhniq,老鼠(統稱):qoli',貓頭鷹:nguzyaq,穿山甲:qom,山豬:bzyok qnhyun,野鴿子:tkara',蟲(統稱):kumay,烏龜:ksipa',蛇:mqu',豹:kli',水鹿:bqanux,熊:ngarux,蟑螂:hipux,蜻蜓:klosan,蝴蝶:kperay,蜘蛛:kobay,雄性動物生殖器官:bgax,松鼠:bhut,田鼠:kinsruyun,蚊子:kwi',頭蝨:kuhing,蒼蠅:zngli',蜜蜂:hzing,雄性(動物):blsuy,乳豬:uyuk bzyok,蚯蚓:bisuw,動物的內臟:nbwas na qsinuw,土蜂:banga',蝦:kbolung,大象:zo,馬:rme',雌性(動物):gipu',螃蟹:kagang,蟬:ktata',百步蛇:mhitung,翅膀:pali',蝙蝠:kyabil,蝸牛:masut,麻雀:pzit,鍬形蟲:waqit,老鷹:qwali',螞蟻:qtahi',水鳥:mhoyas,窩巢:ubu',虎頭蜂:tryung,跳蚤:qmici',眼鏡蛇:bibil/bibing,烏鴉:cyaqung,幼犬:uyuk huzil,(動物的)角:qihuy,蚱蜢:kmotung,香蕉:guquh,稻穀:pagay,樹:qhuniq,甘蔗:bilus,南瓜:qabang,雜草:k'man,樹枝:qara',(植物的)果實:bway,香菇:tqinuw,鳳梨:pngran,藤類:qwayux,桃子:qwirux,水果:bway qhuniq,樹頭:puqing,木耳:qlung,蕃茄:warang,樹根:gamil,野百合:boxi',姑婆芋:bgayaw,胡瓜；瓢瓜:thbu',山蘇:ryuhing,胡蘿蔔:topu' mtalah,空心菜:無此詞彙,長豆:bolu',綠豆:layan mtasiq,麥:mugi',蔥:qinuw,豆芽:tangu' layan,百香果:hbulun,山藥:sakuw,檜木:qparung utux,幼苗:'nga pagay,種子:ghap,野草莓:biluk,梅子:bhziq,過貓:giri',山櫻花:lapaw,咬人貓:sqi,樹豆:singut,柚子:yabung,辣椒(通稱):qurip,棉花:sbus,番石榴:sebwal,球:mari',電話:kkyalan,鉤子:krong,細線:wayay,繩索:gasil,針:rom,木杵:qszyu',枝條:qara',篩子:ggiran,小刀:buli',船隻:qasu',車子:llgan,白米:bwax,青菜:tbihi',酒:qwo,蜜:buq na hzing,蛋:bazing,味道:sokan,豆類:layan,穀粒:bwax,糯米:sumul,粥:mami yumoq,糖:kmsya',麵:wayay,在來米:puhut,米糠:paqi',麵粉:uronko,白色:plqwi'(plquy),紫色的:mqurum,黃色的:mhibung,咖啡色:kmutang,灰色:m'ibuh,綠色:mtasiq,顏色:bbiru',狗吠聲:ngarngar,力量:rngu',目標:sinngusan,結婚:msqun,各色各樣:llamu',價格:nerang,用途:ggalan,婚姻:msqun,遲到:mqsuqi',關上:ql'i,賣:tbaziy,打開:gmyah,(叫人)過來:uwah,買:mbaziy,給:miq,借:ksyuw,走路:mhkani',走(離開):shriq,飛:mlaka',跑 (祈使):qinah,抵達:mtta',送(客人):smatu',逃跑:mgyay,進入:mzyup,翻倒:mtkara',帶:maras,趕走:swagun,折返:msbzih,(植物)生長:mkaraw,讓開:hriq,贈送(禮物):sbiq,沿著山巒:mluw rgyax,(植物的果實)掉落:mhuq,(往)上坡:prkyas,接(人):smtnaq,越溪而過:mkrayas,向人家要(東西):msina',倒(水):hmzi',走(向某個方向):mskura',(藤類植物)攀爬:mkaraw,逛一逛:lmosay,追:hmbyaw,趕上:smhngla',滑掉:mthgus,分開:mt'alax,攜帶(如帶傘):meng,戴(如戴帽子):mqbubu',出現:mhtuw,站著:ms'urux,關(門；窗):qmlu',要來:mwah,來過:mnwah,爬行:mkagang,跳躍:mstoput,彎腰:mtuki' hwinuk,掛:qmuzi',玩(球):mzwi,打(人):mihiy,刺:metaq,射擊:mu',踢:mklkah,推:muruw,砍伐:tmutu',搖動:sszwi',折斷:mahuw,發抖:mlbil,抓癢:kmamil,爬上(去):mtta',躺:mtgayaw,揹(人):mpanga',敲碎:gmegay,扛:mhangal,翻動:qmibuw,撞到:mptacing,抱著:gmiba',吹:yupun,挖掘:tmaruq,切:hmobing,游泳:lmngyaq,藏起來:lmqing,抓(如抓到動物):kmzyap,砍:smalit,揹負(物品):mpanga',分(東西):qmasuw,剖切:mwak,綁住:mhul,拉:pskluw,劈(木材):mka',扯斷:pskyut,提著:lmeliq,握著:meng,捆綁:mhul,按住:m'mu',拔除:hmbyat,挑選:gmwayaw,散撒:srpus,啄:matuk,插:sm'su',堆積:mutu',搬運:hmakut,拔出:hmbyat,攪動:mimaw,壓住:mhut,搔癢:kmamil,握拳:qmtuy qba',摘取:kmyut,晃動:mzwi',剝(花生；豆類):pbwax,涉水而過:mkrayas,振動:mzwi',打包:smabu',採收:kmluh,(將器具)磨利:rmhaw,(搖)動:szwi',追捕:qmzyap,打碎:gmegay,扭轉:miray,豎立:ps'urux,踩踏:qmpul,跨過:qmara',割:hmibaw,掐住:kmikil,壓制:mpux,餵食:sm'an,捕抓:kmzyap,撬開:qmhzyaw,(用腳)踏:qmpul,壓扁:tmpik,剝皮:qmilis,擦(如口紅；油漆):qmamas,亂翻:mp'ubu',揉搓(衣物):grgul,靠著:psru',鞭打:smilat,側臥:mtgayaw,削(水果):qmelis,捻線:smyuw,砍除:smalit,招手:tmapih,剁:hmobing,搗:smxu',打架:mtciriq,擠:psbuq,低下頭:mromul,拉(上來):hmuluy,(徒手)挖掘:kmyuh,剝樹皮:gmulaq,畫圖:matas,隨意:hmut,蹲下:mbiyaq' tama,吸:chop,咬:kmat,吞嚥:mqum,吞下:mqum,燙到:mtbos,噎到:sbswak,咀嚼:skanan,渴:mhqya',啃:kmtu',餓:m'uzyay,吃早餐:klama',吃午餐:kryax,吃晚餐:kgabi',閉(眼睛):mkmi',聞(如聞味道):smok,觸摸(物品):tringan,邀請:mlawa',感覺:qsliq,告訴(別人):pqzyu',叫喚(如餵雞前會叫喚):plawa',詢問:maqut,答應:smwal,相信:snhi',謾罵:smayu',觸碰(如碰觸到身體):tmring,回應:smyuk,舔:hmihip,交代(事情):smbil kmal,睜眼:mkbway roziq,瞄準:spuyuw,想(思考):mnglung,觀察:mangay,喜愛:qsliq,害怕:mngungu',疼愛:gmalu',高興:mqas,生氣:thmut,嚇一跳:mnkux,整理:smrzyut,洗(衣物):mahuq,停止:mswat,浪費:hmiriq,殺牲畜:kmut,睏(想睡覺):mnguqu',打掃:smapuh,躺臥:mtgayaw,做惡夢:mspi' yaqih na spi',偷竊:mquriq,煮(菜):tmahuk,燒(如燒稻草):lmom,打哈欠:msuyak,烤(如烤地瓜):tmatah,等待:mnaga',陷獵:rusa',曬乾(如將衣服曬乾):km_yay,以杓汲水(祈使):haw,將水排出(疏減):pgyah qsya',收拾(祈使，如收拾東西):srzyut,碾(米):smxu',晾乾:mahiy,蓋被子:hmilaw tapang,照起來／照明:psyax,炒(如炒花生):ksos bonaw,以籠捕魚蝦:smi' kobu',蒸(如蒸飯):pskulu',種植:pmuhi',釣魚:pnyep,生火:pnahu',醃漬(祈使):'mbuw,燒焦:mtkalux,剪(頭髮):qmulox,浸泡:'mbuw,掀開(如掀開蓋子):gmyah,掩埋:'mbul,替換(衣服):m'iyuw,鎖上:smosu',鋪床:smamaw sakaw,燒(如燒獵物的毛):smayuk,剝葉:gmulaq abaw,尿急:thmoq,量測:smpung,燃燒:mtlom,懸掛(祈使):qmuzi,模仿:msulung,飼養:qmayat,炒(飯菜):ksos,點火:mutung,(用鋤具)挖掘:tmaruq,死亡:mhuqil,好痛:kinmxal,受傷:magal qilis,遺失:mhotaw,痛:mxal,流血:msramu',懷孕:kki'an,活的:mqyanux,撫養:qmayat,生長:m'rkyas,疤:kapil,癢:mkkwi',打瞌睡:tmugun,打噴嚏:mt'acis,嫁給非本族群的族人:sqliqun squliq,痠痛:mxal,生病:mnbu',化膿:sngahoq,瘦(身形):mhikang,重(重量):r'usuw,輕(重量):lhbaw,高(身高):gwagiq,勤勞:mqnzyat,多:cingay,悶熱:msu'ut insuna',笑:msyaq,濕的:mhuziq,熟:mhuqil,厚的:khmay,薄的:lhmiq,髒:m'uraw,懶惰:mqilang,乾淨:mhyuci,很快:helaw,明亮:smyax,乾的:mkzyay,新的:giqas,舊的:smural,近:sobih,燙:mkilux psabu',壞掉:yaqih,辣:meloh,遠:twahiq,腫:m'ba',彎曲:mtuki',瞎了:mbuluq,毒:tuba',滑:hzyuci',苦:qmtux,脆弱(如這根鐵絲易斷裂)；柔軟:mhnuk,未成熟的(果實):mteluq,偷偷地:mquriq,(人)眾多:cingay,輕快:helaw,酸:mngihuy,鹹:qmtux,故意:spzyang,稀爛的:mstmaq,暖和:hrhul,鈍的:mngalih,甘甜:msbing,澀澀的(味覺):qmupang,高瘦(身材):hlawax,(傾)斜:mtbbang,軟:mhnuk,很硬:mbhitu',酸臭:msknux,直:mshzyu',滿了:msu'un,好好的:bleqi,(空間)寬敞:labang,全濕透:qqarus,慢慢:thway,溫的(水):hrhul,長:qruzyux,細:khi',短:r'tung,成熟(果實):mhuqil,英俊:mhyuci,應該:aki,一定:siki,能夠:thuyay,慶祝:smqqas,擦拭:smom',使喚:tmu',摺疊:qmuzyup,裂開:mkbka',使用:ckaw,溢出(如水溢出來):msu'un mhotaw,幫忙:kmraw,(有東西)附著:mtrngil,混以某物:mimaw,被(搖)動的:szwi',刷除:kmugus,依賴:smtama',倒入:stukun,阻擋:qmihut,留下:smbil,聲響:hngzyang,超過:hminas,崩落:msluhiy,煞車:qmroq,尋找:hmkangi',丟棄:muling,剩下:msthay,設置:smi',開始:t'aring,找碴:thzigal,製作(物品):kbalay,找到:'lwan,數(計算):lmpuw,(獵物掉入陷阱)陷中:pttu',撞擊某物:mnos,旋轉:miray,圍著某物:mtlingay,沒關係:nway qiri,不要(祈使句用):ka,隨意:hmut,因為:bha hmswa',立即；沒多久；不一會兒:ini' kzinga',足夠:tnaq,剛剛:nisan,少許:cikuy,暫時(離開一下):t'os/n'os,從不:ini' nbah,不該:kana kusa kya,所以:nanu' yasa,偶爾:kruma,如果:mha ni,如此:yal qani,剛才:nisan,雖然；任何:ana,可以(做某事):ana,傻瓜:mnguciq
+        `;
+
+        const words = rawData.trim().split(',').map(item => {
+            const [cn, at] = item.split(':');
+            return { cn: cn.trim(), at: at.trim() };
+        });
+
+        document.getElementById('word-count').innerText = words.length;
+
+        let currentMode = 'quiz';
+        let currentWord = {};
+
+        function setMode(mode) {
+            currentMode = mode;
+            document.querySelectorAll('.btn-mode').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            if (mode === 'quiz') {
+                document.getElementById('quiz-options').style.display = 'grid';
+                document.getElementById('flashcard-area').style.display = 'none';
+                document.getElementById('reveal-btn').style.display = 'none';
+            } else {
+                document.getElementById('quiz-options').style.display = 'none';
+                document.getElementById('flashcard-area').style.display = 'none';
+                document.getElementById('reveal-btn').style.display = 'block';
+            }
+            nextQuestion();
+        }
+
+        function nextQuestion() {
+            document.getElementById('feedback').innerText = '';
+            document.getElementById('flashcard-area').style.display = 'none';
+            currentWord = words[Math.floor(Math.random() * words.length)];
+
+            if (currentMode === 'quiz') {
+                document.getElementById('question-card').innerText = currentWord.cn;
+                generateOptions();
+            } else if (currentMode === 'cn2at') {
+                document.getElementById('question-card').innerText = currentWord.cn;
+                document.getElementById('reveal-btn').style.display = 'block';
+            } else if (currentMode === 'at2cn') {
+                document.getElementById('question-card').innerText = currentWord.at;
+                document.getElementById('reveal-btn').style.display = 'block';
+            }
+        }
+
+        function generateOptions() {
+            let options = [currentWord.at];
+            while (options.length < 4) {
+                let randomAt = words[Math.floor(Math.random() * words.length)].at;
+                if (!options.includes(randomAt)) options.push(randomAt);
+            }
+            options.sort(() => Math.random() - 0.5);
+
+            const optionsDiv = document.getElementById('quiz-options');
+            optionsDiv.innerHTML = '';
+            options.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.innerText = opt;
+                btn.onclick = () => checkAnswer(opt);
+                optionsDiv.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(selected) {
+            const feedback = document.getElementById('feedback');
+            if (selected === currentWord.at) {
+                feedback.innerText = '✅ 正確！';
+                feedback.style.color = '#27ae60';
+                setTimeout(nextQuestion, 1000);
+            } else {
+                feedback.innerText = '❌ 錯誤，再試一次';
+                feedback.style.color = '#e74c3c';
+            }
+        }
+
+        function revealAnswer() {
+            document.getElementById('reveal-btn').style.display = 'none';
+            document.getElementById('flashcard-area').style.display = 'block';
+            document.getElementById('correct-answer').innerText = 
+                currentMode === 'cn2at' ? currentWord.at : currentWord.cn;
+        }
+
+        // 初始化
+        nextQuestion();
+    </script>
+</body>
+</html>
